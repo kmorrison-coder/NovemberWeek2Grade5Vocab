@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Vocabulary Quiz (Korean/Japanese/Chinese)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f9; /* Very Light Gray/White Background */
+        }
+        .container-box {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e5e7eb;
+        }
+        /* Custom style for the green button with black text (Used for Next Remediation Round) */
+        .green-next-button {
+            background-color: #10B981; /* Tailwind green-500 */
+            color: #000000 !important; /* Black text */
+            font-weight: 900 !important; /* Extra bold text */
+        }
+        .green-next-button:hover {
+            background-color: #059669; /* Darker green-600 */
+        }
+        /* Custom style for the purple button with white text (Used for Start New Game / Mastery) */
+        .purple-mastery-button {
+            background-color: #8B5CF6; /* Tailwind purple-500 */
+            color: #FFFFFF !important; /* White text */
+            font-weight: 800 !important; /* Extra bold text */
+        }
+        .purple-mastery-button:hover {
+            background-color: #7C3AED; /* Darker purple-600 */
+        }
+        /* Style for the main, multi-lingual prompt container */
+        .multi-lingual-prompt {
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<!-- Bonus Message Pop-up -->
+<div id="bonus-message" class="fixed top-4 right-4 px-6 py-3 bg-yellow-400 text-gray-800 font-black rounded-full shadow-xl opacity-0 transition-opacity duration-300 z-50 pointer-events-none">
+    +3 Streak Bonus! 🎉
+</div>
+
+<div class="container-box max-w-4xl w-full p-8 sm:p-12">
+    
+    <!-- Student Greeting (Visible on Quiz and Results Screens) -->
+    <div id="student-greeting" class="text-center text-sm text-gray-500 mb-4 hidden">
+        Good luck, <span id="greeting-name" class="font-semibold text-gray-700">Student</span>!
+    </div>
+
+    <!-- 1. START SCREEN (Initial View) -->
+    <div id="start-screen" class="text-center">
+        <h1 class="text-4xl font-black text-gray-800 mb-2">Academic Vocabulary Check</h1>
+        <p class="text-xl font-bold text-blue-600 mb-6" id="round-announcement">Round 1: Full Assessment</p>
+        <p class="text-lg text-gray-600 mb-8">This round covers all terms. Enter your name to begin the timer.</p>
+        
+        <input 
+            type="text" 
+            id="student-name-input" 
+            placeholder="Enter your name (e.g., Ken)"
+            class="w-full p-4 mb-6 border-2 border-gray-300 rounded-xl text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150"
+        />
+        
+        <button 
+            id="start-button" 
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 rounded-xl shadow-lg transition duration-200 uppercase tracking-wider"
+        >
+            Begin Round
+        </button>
+    </div>
+
+    <!-- 2. QUIZ SCREEN (Hidden Initially) -->
+    <div id="quiz-screen" class="hidden">
+        
+        <!-- Top Control Bar and Timer -->
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <h2 class="text-xl font-bold text-gray-700">
+                Round <span id="current-round-display">1</span> - Q. <span id="question-number">1</span> / <span id="total-questions">20</span>
+            </h2>
+            <!-- Timer Display remains the same -->
+            <div class="text-2xl font-mono text-gray-800 bg-gray-100 px-4 py-1 rounded-lg">
+                <span id="quiz-timer">00:00</span>
+            </div>
+        </div>
+
+        <!-- Dynamic Scoreboard -->
+        <div class="flex justify-around bg-purple-50 p-3 mb-8 rounded-xl border border-purple-200 shadow-inner">
+            <div class="text-center">
+                <p class="text-sm text-gray-600 font-medium">Current Round Progress (Correct / Attempted)</p>
+                <p class="text-2xl font-bold text-purple-700">
+                    <span id="round-correct-score">0</span> / <span id="round-attempted-score">0</span>
+                </p>
+            </div>
+            <div class="text-center border-l border-purple-300 pl-4">
+                <p class="text-sm text-gray-600 font-medium">Total Game Score</p>
+                <p class="text-2xl font-bold text-purple-700">
+                    <span id="total-game-score">0</span>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Question Display -->
+        <div class="text-center my-10 p-6 bg-blue-50 rounded-xl">
+            <!-- This element will dynamically hold Korean, Japanese, and Chinese/Pinyin, or just English -->
+            <div class="multi-lingual-prompt font-extrabold" id="language-prompt-container">
+                <!-- Initial content to ensure display when quiz hasn't started -->
+                <div class="text-base font-semibold text-gray-600 mb-2">Foreign Terminology:</div>
+                <div class="text-2xl text-blue-800">
+                    <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">KOR:</span> 데이터
+                </div>
+                <div class="text-2xl text-red-600">
+                    <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">JPN:</span> データ
+                </div>
+                <div class="text-2xl text-green-600 mb-4">
+                    <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">CHI:</span> 数据 <span class="text-xl font-medium text-green-700">(shù jù)</span>
+                </div>
+            </div> 
+            <p class="text-xl text-gray-500 mt-2" id="question-text">What is the English term?</p>
+        </div>
+
+        <div id="choices-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Choices inserted here -->
+        </div>
+    </div>
+    
+    <!-- 3. RESULTS SCREEN (Hidden Initially) -->
+    <div id="results-screen" class="hidden">
+        
+        <!-- TEACHER BANNER -->
+        <div id="teacher-banner" class="w-full text-center p-3 mb-8 font-black text-white bg-red-600 rounded-xl shadow-xl uppercase tracking-wider text-xl">
+            Show this screen to your teacher before playing the next round.
+        </div>
+
+        <h1 class="text-4xl font-black text-gray-800 text-center mb-6">Round <span id="results-round-number">1</span> Results</h1>
+        <p class="text-lg text-center text-gray-700 mb-10" id="result-summary">
+            <!-- Summary inserted here -->
+        </p>
+
+        <!-- Changed layout to stacked lists with more spacing -->
+        <div class="grid grid-cols-1 gap-8">
+            
+            <!-- INCORRECT LIST -->
+            <div class="incorrect-answers-panel">
+                <h3 class="text-xl font-bold text-red-600 mb-4 border-b-2 border-red-200 pb-2">
+                    Incorrect Answers This Round (Words with most attempts listed first)
+                </h3>
+                <ul id="incorrect-list" class="space-y-3 text-sm text-gray-700">
+                    <!-- Incorrect items inserted here -->
+                </ul>
+            </div>
+
+            <!-- CORRECT LIST (Cumulative) -->
+            <div class="correct-answers-panel">
+                <h3 class="text-xl font-bold text-green-600 mb-4 border-b-2 border-green-200 pb-2">
+                    All Correctly Answered Words (Cumulative)
+                </h3>
+                <ul id="correct-list" class="space-y-3 text-sm text-gray-700">
+                    <!-- Correct items inserted here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Teacher Note Section -->
+        <div class="mt-12 p-4 border-l-4 border-yellow-500 bg-yellow-50 rounded-r-lg">
+            <p class="text-gray-700 italic text-base">
+                <span class="font-bold text-yellow-700">Teacher's Note:</span> Now write down the words you missed. The next round will focus only on these words for review.
+            </p>
+        </div>
+
+        <button 
+            id="next-round-button" 
+            class="mt-8 w-full green-next-button py-3 rounded-xl shadow transition duration-200"
+        >
+            Start Next Round (0 words)
+        </button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CONSTANTS & DATA ---
+        const ALL_VOCABULARY_RAW = [
+            { english: 'data', korean: '데이터', japanese: 'データ', chinese: '数据', pinyin: 'shù jù' },
+            { english: 'estimate', korean: '추정하다', japanese: '推定する（すいていする）', chinese: '估计', pinyin: 'gū jì' },
+            { english: 'volume', korean: '부피', japanese: '体積（たいせき）', chinese: '体积', pinyin: 'tǐ jī' },
+            { english: 'dissolve', korean: '녹다/용해되다', japanese: '溶ける/溶解する', chinese: '溶解', pinyin: 'róng jiě' },
+            { english: 'evaporation', korean: '증발', japanese: '蒸発（じょうはつ）', chinese: '蒸发', pinyin: 'zhēng fā' },
+            { english: 'evidence', korean: '증거', japanese: '証拠（しょうこ）', chinese: '证据', pinyin: 'zhèng jù' },
+            { english: 'measure', korean: '측정하다', japanese: '測る/測定する', chinese: '测量', pinyin: 'cè liáng' },
+            { english: 'mixture', korean: '혼합물', japanese: '混合物（こんごうぶつ）', chinese: '混合物', pinyin: 'hùn hé wù' },
+            { english: 'observe', korean: '관찰하다', japanese: '観察する（かんさつする）', chinese: '观察', pinyin: 'guān chá' },
+            { english: 'distribution', korean: '분포', japanese: '分布（ぶんぷ）', chinese: '分布', pinyin: 'fēn bù' },
+            { english: 'experiment', korean: '실험', japanese: '実験（じっけん）', chinese: '实验', pinyin: 'shí yàn' },
+            { english: 'predict', korean: '예측하다', japanese: '予測する（よそくする）', chinese: '预测', pinyin: 'yù cè' },
+            { english: 'temperature', korean: '온도', japanese: '温度（おんど）', chinese: '温度', pinyin: 'wēn dù' },
+            { english: 'constraint', korean: '제약', japanese: '制約（せいやく）', chinese: '约束', pinyin: 'yuē shù' },
+            { english: 'natural disaster', korean: '자연재해', japanese: '自然災害（しぜんさいがい）', chinese: '自然灾害', pinyin: 'zì rán zāi hài' },
+            { english: 'release', korean: '방출하다', japanese: '放出する（ほうしゅつする）', chinese: '释放', pinyin: 'shì fàng' },
+            { english: 'collection', korean: '수집', japanese: '収集（しゅうしゅう）', chinese: '收集', pinyin: 'shōu jí' },
+            { english: 'surface', korean: '표면', japanese: '表面（ひょうめん）', chinese: '表面', pinyin: 'biǎo miàn' },
+        ];
+        
+        // Helper function to create initial attempt history structure
+        const initializeAttemptHistory = () => {
+             return ALL_VOCABULARY_RAW.reduce((acc, word) => {
+                acc[word.english] = { totalAttempts: 0 };
+                return acc;
+            }, {});
+        };
+
+        // --- STATE ---
+        let state = {
+            userName: '',
+            currentRound: 0, 
+            allVocabulary: ALL_VOCABULARY_RAW,
+            currentRoundWords: [], // Each word now includes a 'mode' property: 'NORMAL' or 'REVERSE'
+            incorrectWordsPreviousRound: [],
+            currentQuestionIndex: 0, 
+            correctAnswers: [], 
+            incorrectAnswers: [], 
+            totalCorrectGameScore: 0, 
+            timerInterval: null,
+            totalTimeSeconds: 0, // This is now the CUMULATIVE time
+            
+            wordAttemptHistory: initializeAttemptHistory(),
+            cumulativeCorrectWords: [], 
+            
+            // --- STREAK STATE ---
+            currentStreak: 0, 
+            totalBonusPointsAwarded: 0, 
+            MAX_BONUS_CAP: 28,
+            bonusLevelsHitThisRound: { 
+                streak3: false,
+                streak5: false,
+                streak10: false,
+                perfect: false,
+            },
+        };
+
+        // --- DOM Elements ---
+        const startScreenEl = document.getElementById('start-screen');
+        const quizScreenEl = document.getElementById('quiz-screen');
+        const resultsScreenEl = document.getElementById('results-screen');
+        const studentNameInputEl = document.getElementById('student-name-input');
+        const startButtonEl = document.getElementById('start-button');
+        const questionNumberEl = document.getElementById('question-number');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const quizTimerEl = document.getElementById('quiz-timer');
+        const languagePromptContainerEl = document.getElementById('language-prompt-container'); 
+        const questionTextEl = document.getElementById('question-text'); 
+        const choicesContainerEl = document.getElementById('choices-container');
+        const resultSummaryEl = document.getElementById('result-summary');
+        const correctListEl = document.getElementById('correct-list');
+        const incorrectListEl = document.getElementById('incorrect-list');
+        const nextRoundButtonEl = document.getElementById('next-round-button');
+        const roundAnnouncementEl = document.getElementById('round-announcement');
+        const currentRoundDisplayEl = document.getElementById('current-round-display');
+        const resultsRoundNumberEl = document.getElementById('results-round-number');
+        const bonusMessageEl = document.getElementById('bonus-message');
+        const studentGreetingEl = document.getElementById('student-greeting');
+        const greetingNameEl = document.getElementById('greeting-name');
+
+        // Scoreboard elements
+        const roundCorrectScoreEl = document.getElementById('round-correct-score');
+        const roundAttemptedScoreEl = document.getElementById('round-attempted-score');
+        const totalGameScoreEl = document.getElementById('total-game-score');
+
+
+        // --- HELPER FUNCTIONS ---
+        const shuffleArray = (array) => {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                // Swap elements
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+        
+        const formatTime = (totalSeconds) => {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        };
+        
+        const updateScoreboard = () => {
+            roundCorrectScoreEl.textContent = state.correctAnswers.length;
+            roundAttemptedScoreEl.textContent = state.currentQuestionIndex; 
+            totalGameScoreEl.textContent = state.totalCorrectGameScore;
+        };
+        
+        const showBonusMessage = (message) => {
+            bonusMessageEl.textContent = message;
+            bonusMessageEl.classList.remove('hidden', 'opacity-0');
+            bonusMessageEl.classList.add('opacity-100');
+            setTimeout(() => {
+                bonusMessageEl.classList.remove('opacity-100');
+                bonusMessageEl.classList.add('opacity-0');
+                // Hide fully after transition
+                setTimeout(() => bonusMessageEl.classList.add('hidden'), 300);
+            }, 2000);
+        };
+
+        // --- STREAK BONUS LOGIC ---
+        const awardBonusPoints = () => {
+            let bonusToAdd = 0;
+            const streak = state.currentStreak;
+            const totalQ = state.currentRoundWords.length;
+            const currentCorrectCount = state.correctAnswers.length; 
+            const currentBonusCap = state.MAX_BONUS_CAP;
+
+            // 1. CHECK FOR ROUND PERFECTION (Highest Priority)
+            const isRoundPerfect = currentCorrectCount === totalQ && !state.bonusLevelsHitThisRound.perfect;
+            const isFullAssessmentRound = state.currentRound === 1;
+
+            if (isRoundPerfect && isFullAssessmentRound) {
+                let alreadyAwardedStreak = 0;
+                if (state.bonusLevelsHitThisRound.streak10) alreadyAwardedStreak = 10;
+                else if (state.bonusLevelsHitThisRound.streak5) alreadyAwardedStreak = 5;
+                else if (state.bonusLevelsHitThisRound.streak3) alreadyAwardedStreak = 3;
+
+                // Max Perfection Bonus is 15. Award the difference to cap it at 15 total.
+                bonusToAdd = 15 - alreadyAwardedStreak; 
+                
+                state.bonusLevelsHitThisRound.perfect = true;
+                state.bonusLevelsHitThisRound.streak10 = true; 
+                state.bonusLevelsHitThisRound.streak5 = true; 
+                state.bonusLevelsHitThisRound.streak3 = true; 
+                showBonusMessage(`+${bonusToAdd} Perfect Round Bonus! 🏆`);
+
+            } 
+            
+            // 2. STREAK CHECKS
+            else if (!state.bonusLevelsHitThisRound.perfect) {
+                if (streak === 10 && !state.bonusLevelsHitThisRound.streak10) {
+                    bonusToAdd = 10;
+                    state.bonusLevelsHitThisRound.streak10 = true;
+                    state.bonusLevelsHitThisRound.streak5 = true; 
+                    state.bonusLevelsHitThisRound.streak3 = true; 
+                    showBonusMessage(`+10 Streak Bonus! 🔥`);
+                } else if (streak === 5 && !state.bonusLevelsHitThisRound.streak5) {
+                    bonusToAdd = 5;
+                    state.bonusLevelsHitThisRound.streak5 = true;
+                    state.bonusLevelsHitThisRound.streak3 = true; 
+                    showBonusMessage(`+5 Streak Bonus! ✨`);
+                } else if (streak === 3 && !state.bonusLevelsHitThisRound.streak3) {
+                    bonusToAdd = 3;
+                    state.bonusLevelsHitThisRound.streak3 = true;
+                    showBonusMessage(`+3 Streak Bonus! 🎉`);
+                }
+            }
+
+            // Apply global 28-point cap
+            const availableBonus = currentBonusCap - state.totalBonusPointsAwarded;
+            if (bonusToAdd > availableBonus) {
+                bonusToAdd = availableBonus;
+                if (bonusToAdd > 0) {
+                    showBonusMessage(`+${bonusToAdd} (Capped) Bonus!`);
+                }
+            }
+            
+            // Apply bonus
+            if (bonusToAdd > 0) {
+                state.totalCorrectGameScore += bonusToAdd;
+                state.totalBonusPointsAwarded += bonusToAdd;
+            }
+        };
+
+
+        // --- TIMER FUNCTIONS (UPDATED FOR CUMULATIVE TIME) ---
+        const startTimer = () => {
+            // Only start the interval if it's not already running
+            if (state.timerInterval === null) {
+                state.timerInterval = setInterval(() => {
+                    state.totalTimeSeconds++;
+                    quizTimerEl.textContent = formatTime(state.totalTimeSeconds);
+                }, 1000);
+            }
+        };
+
+        const stopTimer = () => {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        };
+
+        // --- GAME FLOW FUNCTIONS ---
+        const getRoundWords = () => {
+            if (state.currentRound === 1) {
+                return shuffleArray(state.allVocabulary);
+            } else if (state.incorrectWordsPreviousRound.length > 0) {
+                return shuffleArray(state.incorrectWordsPreviousRound);
+            } else {
+                return []; 
+            }
+        };
+
+        const initializeQuiz = () => {
+            if (state.currentRound > 0 && state.incorrectWordsPreviousRound.length === 0) {
+                 showMasteryResults();
+                 return;
+            }
+
+            state.currentRound++;
+            
+            let rawWords = getRoundWords();
+
+            // Assign question mode (20% reverse, 80% normal)
+            state.currentRoundWords = rawWords.map(word => ({
+                ...word,
+                mode: Math.random() < 0.2 ? 'REVERSE' : 'NORMAL'
+            }));
+
+            // Reset round specific state variables
+            state.currentQuestionIndex = 0;
+            state.correctAnswers = [];
+            state.incorrectAnswers = [];
+            state.currentStreak = 0; 
+            state.bonusLevelsHitThisRound = { streak3: false, streak5: false, streak10: false, perfect: false }; 
+
+            // Update UI visibility
+            startScreenEl.classList.add('hidden');
+            resultsScreenEl.classList.add('hidden');
+            quizScreenEl.classList.remove('hidden');
+
+            // Show greeting
+            greetingNameEl.textContent = state.userName;
+            studentGreetingEl.classList.remove('hidden');
+
+            // Update quiz screen header details
+            currentRoundDisplayEl.textContent = state.currentRound;
+            totalQuestionsEl.textContent = state.currentRoundWords.length;
+
+            updateScoreboard(); 
+            startTimer(); // RESUMES CUMULATIVE TIME
+            renderQuestion();
+        };
+
+        const renderQuestion = () => {
+            if (state.currentQuestionIndex >= state.currentRoundWords.length) {
+                stopTimer();
+                showResults();
+                return;
+            }
+
+            const currentQ = state.currentRoundWords[state.currentQuestionIndex];
+            const isReverse = currentQ.mode === 'REVERSE';
+            
+            questionNumberEl.textContent = state.currentQuestionIndex + 1;
+            languagePromptContainerEl.innerHTML = ''; // Clear container first
+            
+            // 1. Set the main prompt text and styling based on mode
+            if (isReverse) {
+                // PROMPT IS ENGLISH: Answer is multi-lingual (Korean target)
+                languagePromptContainerEl.innerHTML = `
+                    <div class="text-center font-extrabold text-gray-800 text-4xl mt-4 mb-8">
+                        ${currentQ.english.charAt(0).toUpperCase() + currentQ.english.slice(1)}
+                    </div>
+                `;
+                questionTextEl.textContent = 'Which foreign term means this?';
+            } else {
+                // PROMPT IS MULTI-LINGUAL: Answer is English
+                languagePromptContainerEl.innerHTML = `
+                    <div class="text-base font-semibold text-gray-600 mb-2">Foreign Terminology:</div>
+                    <div class="text-2xl text-blue-800">
+                        <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">KOR:</span> ${currentQ.korean}
+                    </div>
+                    <div class="text-2xl text-red-600">
+                        <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">JPN:</span> ${currentQ.japanese}
+                    </div>
+                    <div class="text-2xl text-green-600 mb-4">
+                        <span class="font-normal text-sm text-gray-500 w-12 inline-block text-left">CHI:</span> ${currentQ.chinese} <span class="text-xl font-medium text-green-700">(${currentQ.pinyin})</span>
+                    </div>
+                `;
+                questionTextEl.textContent = 'What is the English term?';
+            }
+
+
+            // 2. Generate Choices based on mode
+            
+            // Use Korean as the representative target language for reverse mode choices
+            const allChoices = isReverse 
+                ? state.allVocabulary.map(v => v.korean) 
+                : state.allVocabulary.map(v => v.english); 
+                
+            const correctChoiceText = isReverse ? currentQ.korean : currentQ.english;
+
+            const otherChoices = allChoices.filter(choice => choice !== correctChoiceText);
+            
+            const distractors = shuffleArray(otherChoices).slice(0, 3);
+            
+            const choices = shuffleArray([correctChoiceText, ...distractors]); 
+
+            choicesContainerEl.innerHTML = '';
+
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                // Only English answers are capitalized for display consistency.
+                const displayChoice = isReverse ? choice : choice.charAt(0).toUpperCase() + choice.slice(1);
+                button.textContent = displayChoice; 
+                
+                button.classList.add(
+                    'bg-white', 'hover:bg-blue-100', 'text-gray-800', 'font-semibold',
+                    'py-3', 'px-4', 'rounded-xl', 'shadow-md',
+                    'transition', 'duration-200', 'text-lg',
+                    'border-2', 'border-blue-300', 'hover:shadow-lg',
+                    'active:bg-blue-200'
+                );
+
+                button.addEventListener('click', () => handleChoiceClick(choice, isReverse));
+                choicesContainerEl.appendChild(button);
+            });
+        };
+
+        const handleChoiceClick = (selectedChoice, isReverse) => {
+            const currentQ = state.currentRoundWords[state.currentQuestionIndex];
+            
+            // The English field is always the canonical key for tracking
+            const correctText = isReverse ? currentQ.korean : currentQ.english; 
+            
+            // Case-insensitive comparison for English answers
+            const selectedTextCompare = isReverse ? selectedChoice : selectedChoice.toLowerCase();
+            const correctTextCompare = isReverse ? correctText : correctText.toLowerCase();
+
+            const isCorrect = selectedTextCompare === correctTextCompare;
+            
+            if (state.wordAttemptHistory[currentQ.english]) {
+                state.wordAttemptHistory[currentQ.english].totalAttempts++;
+            }
+
+            if (isCorrect) {
+                state.correctAnswers.push(currentQ);
+                state.totalCorrectGameScore++; 
+                state.currentStreak++;
+                awardBonusPoints(); 
+                
+                const isNewCorrect = !state.cumulativeCorrectWords.some(w => w.english === currentQ.english);
+                if (isNewCorrect) {
+                    state.cumulativeCorrectWords.push(currentQ);
+                }
+
+            } else {
+                state.incorrectAnswers.push(currentQ);
+                state.currentStreak = 0; 
+            }
+            
+            // Visually indicate success/failure on the selected button
+            const choiceButtons = choicesContainerEl.querySelectorAll('button');
+            choiceButtons.forEach(btn => {
+                btn.disabled = true;
+
+                const btnTextCompare = isReverse ? btn.textContent : btn.textContent.toLowerCase();
+                
+                if (btnTextCompare === selectedTextCompare) {
+                    btn.classList.add(isCorrect ? 'bg-green-500' : 'bg-red-500', 'text-white', 'border-0');
+                    btn.classList.remove('hover:bg-blue-100');
+                } else if (btnTextCompare === correctTextCompare) {
+                     btn.classList.add('bg-green-100', 'border-green-400');
+                }
+            });
+
+            setTimeout(() => {
+                state.currentQuestionIndex++;
+                updateScoreboard(); 
+                renderQuestion();
+            }, 1000); 
+        };
+
+        const showResults = () => {
+            quizScreenEl.classList.add('hidden');
+            resultsScreenEl.classList.remove('hidden');
+
+            const uniqueIncorrect = [...new Set(state.incorrectAnswers.map(q => q.english))]
+                .map(english => state.incorrectAnswers.find(q => q.english === english));
+            state.incorrectWordsPreviousRound = uniqueIncorrect;
+
+            const score = state.correctAnswers.length;
+            const totalQuestions = state.currentRoundWords.length;
+            const timeTaken = formatTime(state.totalTimeSeconds); // Now cumulative time
+            const userNameDisplay = state.userName || 'Student';
+            
+            const maxBaseScore = state.allVocabulary.length; 
+            const maxPossibleTotal = maxBaseScore + state.MAX_BONUS_CAP;
+
+            const combineAndSort = (words) => {
+                const uniqueWordsMap = new Map();
+                words.forEach(q => {
+                    if (!uniqueWordsMap.has(q.english)) {
+                         uniqueWordsMap.set(q.english, q);
+                    }
+                });
+                
+                const uniqueWords = Array.from(uniqueWordsMap.values());
+
+                const wordsWithAttempts = uniqueWords.map(q => ({
+                    ...q,
+                    attempts: state.wordAttemptHistory[q.english]?.totalAttempts || 0 
+                }));
+                
+                return wordsWithAttempts.sort((a, b) => b.attempts - a.attempts);
+            };
+
+            const sortedIncorrect = combineAndSort(state.incorrectAnswers);
+            const sortedCumulativeCorrect = combineAndSort(state.cumulativeCorrectWords);
+
+
+            // Update Summary - Clarifying time is cumulative
+            resultsRoundNumberEl.textContent = state.currentRound;
+            resultSummaryEl.innerHTML = `
+                <span class="font-bold">${userNameDisplay}'s Round Summary:</span> 
+                Scored <span class="text-green-600 font-bold">${score} / ${totalQuestions}</span> base points in this round.
+                <br>
+                Total time spent playing: <span class="text-red-600 font-bold">${timeTaken}</span> (Cumulative).
+                <br>
+                Total Game Score: <span class="text-purple-700 font-black text-xl">${state.totalCorrectGameScore}</span> / ${maxPossibleTotal}.
+                <br>
+                Bonus points awarded globally: <span class="text-yellow-700 font-bold">${state.totalBonusPointsAwarded} / ${state.MAX_BONUS_CAP}</span>.
+            `;
+            
+            // Helper to format all languages for result list
+            const formatVocab = (q) => {
+                const english = q.english.charAt(0).toUpperCase() + q.english.slice(1);
+                const asian = `<span class="text-blue-600">KOR: ${q.korean}</span> | <span class="text-red-600">JPN: ${q.japanese}</span> | <span class="text-green-600">CHI: ${q.chinese}</span>`;
+                return `<span class="font-bold">${english}</span>: <span class="text-gray-700">${asian}</span>`;
+            };
+
+            // Update Incorrect List
+            incorrectListEl.innerHTML = sortedIncorrect.map(q => 
+                `<li class="flex justify-between items-start">
+                    <span class="text-red-600 font-bold mr-2">✘</span>
+                    <span class="flex-grow text-sm">${formatVocab(q)}</span>
+                    <span class="font-bold text-gray-500 ml-2">(Attempts: ${q.attempts})</span>
+                </li>`
+            ).join('');
+             if (state.incorrectWordsPreviousRound.length === 0) incorrectListEl.innerHTML = '<li class="text-center italic text-gray-500">Zero errors in this round!</li>';
+
+
+            // Update Cumulative Correct List
+            correctListEl.innerHTML = sortedCumulativeCorrect.map(q => 
+                `<li class="flex justify-between items-start">
+                    <span class="text-green-600 font-bold mr-2">✔</span>
+                    <span class="flex-grow text-sm">${formatVocab(q)}</span>
+                    <span class="font-bold text-gray-500 ml-2">(Attempts: ${q.attempts})</span>
+                </li>`
+            ).join('');
+            if (sortedCumulativeCorrect.length === 0) correctListEl.innerHTML = '<li class="text-center italic text-gray-500">Keep going! Correctly answer some words to see them here.</li>';
+
+
+            // Update button text and styling
+            nextRoundButtonEl.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'purple-mastery-button', 'bg-purple-600', 'hover:bg-purple-700', 'text-white', 'font-extrabold');
+            nextRoundButtonEl.classList.add('green-next-button');
+
+            if (state.incorrectWordsPreviousRound.length === 0) {
+                nextRoundButtonEl.textContent = 'Continue (All Words Mastered!)';
+            } else {
+                nextRoundButtonEl.textContent = `Start Remediation Round ${state.currentRound + 1} (${state.incorrectWordsPreviousRound.length} words)`;
+            }
+        };
+
+        const showMasteryResults = () => {
+            quizScreenEl.classList.add('hidden');
+            resultsScreenEl.classList.remove('hidden');
+
+            resultsRoundNumberEl.textContent = state.currentRound;
+            resultSummaryEl.innerHTML = `
+                <span class="font-black text-2xl text-purple-600">Total Mastery Achieved!</span> 
+                Congratulations, ${state.userName}! Your final total score is 
+                <span class="font-black text-2xl text-purple-700">${state.totalCorrectGameScore}</span>.
+                You earned ${state.totalBonusPointsAwarded} bonus points.
+                Total time spent: <span class="text-red-600 font-bold">${formatTime(state.totalTimeSeconds)}</span>.
+            `;
+
+            incorrectListEl.innerHTML = '<li class="text-center italic text-gray-500">Total mastery achieved!</li>';
+            correctListEl.innerHTML = '<li class="text-center italic text-gray-500">All words have been moved to the cumulative correct list.</li>';
+
+
+            // Update button text and styling (Purple for "New Game" state)
+            nextRoundButtonEl.textContent = 'Start New Game (Reset Score)';
+            // Ensure green style is removed and purple style is applied for final mastery
+            nextRoundButtonEl.classList.remove('green-next-button'); 
+            nextRoundButtonEl.classList.add('purple-mastery-button'); 
+
+            // Reset scores and history for a fresh start
+            state.currentRound = 0;
+            state.totalCorrectGameScore = 0;
+            state.totalBonusPointsAwarded = 0;
+            state.incorrectWordsPreviousRound = [];
+            state.wordAttemptHistory = initializeAttemptHistory(); 
+            state.cumulativeCorrectWords = []; 
+            state.totalTimeSeconds = 0; // RESET CUMULATIVE TIME
+        };
+
+        // --- EVENT LISTENERS ---
+        startButtonEl.addEventListener('click', () => {
+            const inputName = studentNameInputEl.value.trim();
+            state.userName = inputName || 'Student';
+            
+            if (state.currentRound === 0) {
+                // Initial game start, reset everything including time
+                state.totalCorrectGameScore = 0;
+                state.totalBonusPointsAwarded = 0;
+                state.incorrectWordsPreviousRound = [];
+                state.wordAttemptHistory = initializeAttemptHistory(); 
+                state.cumulativeCorrectWords = []; 
+                state.totalTimeSeconds = 0; // RESET CUMULATIVE TIME
+                quizTimerEl.textContent = formatTime(0); // Update display immediately
+            }
+            initializeQuiz();
+        });
+
+        nextRoundButtonEl.addEventListener('click', () => {
+            if (nextRoundButtonEl.textContent.includes('Start New Game')) {
+                 roundAnnouncementEl.textContent = 'Round 1: Full Assessment';
+                 document.getElementById('start-screen').classList.remove('hidden');
+                 document.getElementById('results-screen').classList.add('hidden');
+                 studentGreetingEl.classList.add('hidden'); 
+                 studentNameInputEl.value = state.userName; 
+            } else {
+                initializeQuiz();
+            }
+        });
+        
+        const initialRoundAnnouncement = () => {
+            roundAnnouncementEl.textContent = 'Round 1: Full Assessment';
+        };
+        
+        initialRoundAnnouncement();
+    });
+</script>
+
+</body>
+</html>
